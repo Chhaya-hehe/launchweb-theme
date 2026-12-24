@@ -14,13 +14,16 @@ function launchweb_enqueue_assets()
     $style_ver = file_exists($style_path) ? filemtime($style_path) : '1.0';
     wp_enqueue_style('launchweb-style', get_stylesheet_uri(), [], $style_ver);
 
-    // 3. GSAP & ScrollTrigger (scroll animation engine)
-    wp_enqueue_script('gsap', 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js', [], '3.12.5', true);
-    wp_enqueue_script('gsap-scrolltrigger', 'https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js', ['gsap'], '3.12.5', true);
-
-    // 4. Custom 3D Scroll JS (main.js)
-    $js_path = get_stylesheet_directory() . '/main.js';
-    $js_ver = file_exists($js_path) ? filemtime($js_path) : '1.0';
-    wp_enqueue_script('launchweb-main', get_template_directory_uri() . '/main.js', ['gsap', 'gsap-scrolltrigger'], $js_ver, true);
 }
 add_action('wp_enqueue_scripts', 'launchweb_enqueue_assets');
+// Sirf LocalWP par Gmail SSL certificate verify error fix karne ke liye
+add_filter('wp_mail_smtp_custom_options', function ($phpmailer) {
+    $phpmailer->SMTPOptions = array(
+        'ssl' => array(
+            'verify_peer' => false,
+            'verify_peer_name' => false,
+            'allow_self_signed' => true,
+        ),
+    );
+    return $phpmailer;
+});

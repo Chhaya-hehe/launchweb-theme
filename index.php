@@ -1,516 +1,106 @@
 <?php
-date_default_timezone_set("Asia/Kolkata");
-
-$brandName = get_bloginfo('name') ?: "LaunchWeb";
-$currentYear = date("Y");
-$serverTime = date("h:i A");
-
-// Home page ki exact ID (Settings > Reading se, ya fallback 11)
-$homePageId = get_option('page_on_front') ?: 11;
-
-// ACF fields fetch karna (agar field khali ho toh default text dikhega)
+$brandName = get_bloginfo('name') ?: 'LaunchWeb Digital';
+$currentYear = date('Y');
+$homePageId = get_option('page_on_front') ?: get_queried_object_id();
 $heroHeadline = function_exists('get_field') && get_field('hero_headline', $homePageId)
     ? get_field('hero_headline', $homePageId)
-    : 'We build <span class="highlight">fast, modern</span> websites that convert.';
-
+    : 'Your website,<br>live in <span class="highlight">7 days.</span>';
 $heroSubtitle = function_exists('get_field') && get_field('hero_subtitle', $homePageId)
     ? get_field('hero_subtitle', $homePageId)
-    : 'Clean frontend aesthetics paired with reliable PHP backend engineering—tailored for startups, creators, and growing businesses.';
-
-$statOne = function_exists('get_field') && get_field('stat_one_number', $homePageId)
-    ? get_field('stat_one_number', $homePageId)
-    : '99.9%';
-
-$services = [
-    [
-        "num" => "01",
-        "title" => "Custom Web Design",
-        "desc" => "Minimalist, high-converting interfaces crafted for speed, clarity, and modern brands."
-    ],
-    [
-        "num" => "02",
-        "title" => "Full-Stack PHP & MySQL",
-        "desc" => "Dynamic backend systems, custom dashboards, and secure form handling built from scratch."
-    ],
-    [
-        "num" => "03",
-        "title" => "Speed & SEO Optimization",
-        "desc" => "Lightweight code architecture engineered to load fast and rank higher on search."
-    ]
-];
+    : 'Fast, minimalist websites and online stores built with clean code for clinics, studios, and growing brands. Zero fluff. Fixed pricing.';
 
 $projects = [
-    [
-        "label" => "E-COMMERCE",
-        "title" => "Amaya Handpainted Ceramics",
-        "desc" => "Custom WooCommerce storefront with Razorpay checkout and minimalist product layouts.",
-        "image" => function_exists('get_field') ? get_field('project_1_image', $homePageId) : ''
-    ],
-    [
-        "label" => "BRAND WEBSITE",
-        "title" => "LaunchWeb Digital Studio",
-        "desc" => "High-contrast agency website engineered in WordPress with custom PHP templates.",
-        "image" => function_exists('get_field') ? get_field('project_2_image', $homePageId) : ''
-    ],
-    [
-        "label" => "WEB APP",
-        "title" => "AI Utility Micro-Tools",
-        "desc" => "Fast frontend tools built for creators and small businesses with clean UI.",
-        "image" => function_exists('get_field') ? get_field('project_3_image', $homePageId) : ''
-    ]
+    ['label' => 'CLINIC & WELLNESS', 'title' => 'Dental & Wellness Clinic', 'image' => function_exists('get_field') ? get_field('project_1_image', $homePageId) : ''],
+    ['label' => 'INTERIOR DESIGN', 'title' => 'Minimalist Interior Studio', 'image' => function_exists('get_field') ? get_field('project_2_image', $homePageId) : ''],
+    ['label' => 'ONLINE STORE', 'title' => 'Handpainted Ceramic Store', 'image' => function_exists('get_field') ? get_field('project_3_image', $homePageId) : ''],
 ];
 
-// Contact form handling (Sends email via WP Mail SMTP)
 $formSubmitted = false;
-$submittedName = "";
+$submittedName = '';
 $mailError = false;
-
-if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["launchweb_contact_submit"])) {
-    $submittedName = sanitize_text_field($_POST["name"] ?? "");
-    $senderEmail = sanitize_email($_POST["email"] ?? "");
-    $projectDetail = sanitize_textarea_field($_POST["message"] ?? "");
-
-    if (!empty($submittedName) && is_email($senderEmail) && !empty($projectDetail)) {
-        $to = "chhayathapa04@gmail.com";
-        $subject = "New LaunchWeb Enquiry from " . $submittedName;
-        $body = "Name: " . $submittedName . "\n";
-        $body .= "Email: " . $senderEmail . "\n\n";
-        $body .= "Project Details:\n" . $projectDetail . "\n";
-
-        $headers = [
-            "Content-Type: text/plain; charset=UTF-8",
-            "Reply-To: " . $submittedName . " <" . $senderEmail . ">"
-        ];
-
-        $sent = wp_mail($to, $subject, $body, $headers);
-        if ($sent) {
-            $formSubmitted = true;
-        } else {
-            $mailError = true;
-        }
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['launchweb_contact_submit'])) {
+    $submittedName = sanitize_text_field(wp_unslash($_POST['name'] ?? ''));
+    $senderEmail = sanitize_email(wp_unslash($_POST['email'] ?? ''));
+    $businessType = sanitize_text_field(wp_unslash($_POST['business_type'] ?? ''));
+    $projectDetail = sanitize_textarea_field(wp_unslash($_POST['message'] ?? ''));
+    if (!empty($_POST['launchweb_contact_nonce']) && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['launchweb_contact_nonce'])), 'launchweb_contact') && $submittedName && is_email($senderEmail) && $projectDetail) {
+        $subject = 'New LaunchWeb enquiry from ' . $submittedName;
+        $body = "Name: {$submittedName}\nEmail: {$senderEmail}\nBusiness: {$businessType}\n\nProject details:\n{$projectDetail}";
+        $headers = ['Content-Type: text/plain; charset=UTF-8', 'Reply-To: ' . $submittedName . ' <' . $senderEmail . '>'];
+        $formSubmitted = wp_mail('chhayathapa04@gmail.com', $subject, $body, $headers);
+        $mailError = !$formSubmitted;
     } else {
         $mailError = true;
     }
 }
 ?>
-<!DOCTYPE html>
+<!doctype html>
 <html <?php language_attributes(); ?>>
-
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>
-        <?php bloginfo('name'); ?> —
-        <?php bloginfo('description'); ?>
-    </title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?php echo esc_html($brandName); ?> — Websites that launch fast</title>
     <?php wp_head(); ?>
 </head>
-
 <body <?php body_class(); ?>>
-    <?php wp_body_open(); ?>
-
-    <!-- Sticky Glass Navbar -->
-    <header class="navbar">
-        <div class="container nav-inner">
-            <a href="<?php echo esc_url(home_url('/')); ?>" class="logo">
-                <span class="logo-dot"></span>
-                <?php echo esc_html($brandName); ?>
-            </a>
-            <nav class="nav-links">
-                <a href="#home">Home</a>
-                <a href="#services">Services</a>
-                <a href="#work">Work</a>
-                <a href="#about">About</a>
-                <a href="#contact" class="nav-cta">Start a Project</a>
-            </nav>
-        </div>
-    </header>
-
-    <!-- Fixed 3D Scroll Canvas (ezgif-frame-001.png se 048.png) -->
-    <div class="canvas-wrap">
-        <canvas id="hero-canvas" data-theme-uri="<?php echo esc_url(get_template_directory_uri()); ?>"></canvas>
+<?php wp_body_open(); ?>
+<header class="navbar">
+    <div class="container nav-inner">
+        <a class="logo" href="<?php echo esc_url(home_url('/')); ?>" aria-label="<?php echo esc_attr($brandName); ?> home"><img src="<?php echo esc_url(get_stylesheet_directory_uri() . '/assets/launchweb-logo.png'); ?>" alt="<?php echo esc_attr($brandName); ?>"></a>
+        <nav class="nav-links" aria-label="Main navigation">
+            <a href="#work">Work</a><a href="#packages">Packages</a>
+            <a class="nav-cta" href="#contact">Start a Project</a>
+        </nav>
+        <a class="mobile-cta" href="#contact">Start a Project</a>
     </div>
+</header>
 
-    <!-- Scrollable 3D Story Layer (Powered by ACF) -->
-    <main class="scroll-content">
-
-        <!-- SCENE 1: Hero + Giant Marquee + ACF Headline -->
-        <section id="home" class="scene scene-hero">
-            <div class="marquee-bg" aria-hidden="true">
-                <div class="marquee-track">
-                    <span>BUILD <em>*</em> LAUNCH <em>*</em> AUTOMATE <em>*</em> GROW <em>*</em>&nbsp;</span>
-                    <span>BUILD <em>*</em> LAUNCH <em>*</em> AUTOMATE <em>*</em> GROW <em>*</em>&nbsp;</span>
-                </div>
+<main>
+    <section class="hero" id="home">
+        <div class="container hero-grid">
+            <div class="hero-copy">
+                <span class="eyebrow"><span class="status-dot"></span> DIGITAL STUDIO · INDIA</span>
+                <h1><?php echo wp_kses_post($heroHeadline); ?></h1>
+                <p class="hero-intro"><?php echo esc_html($heroSubtitle); ?></p>
+                <div class="hero-actions"><a class="btn btn-primary" href="#packages">See Packages <span aria-hidden="true">↗</span></a><a class="btn btn-secondary" href="#work">View Live Demos <span aria-hidden="true">→</span></a></div>
             </div>
-
-            <div class="container hero-bottom-row">
-                <div class="hero-left">
-                    <div class="badge" style="margin-bottom: 1rem;">
-                        <span class="pulse"></span>
-                        Live Server •
-                        <?php echo esc_html($serverTime); ?> IST
-                    </div>
-                    <!-- ACF: hero_headline -->
-                    <h1>
-                        <?php echo wp_kses_post($heroHeadline); ?>
-                    </h1>
-                </div>
-                <div class="hero-right">
-                    <!-- ACF: hero_subtitle -->
-                    <p>
-                        <?php echo esc_html($heroSubtitle); ?>
-                    </p>
-                    <div class="hero-actions" style="justify-content: flex-end;">
-                        <a href="#contact" class="btn btn-primary">Get in Touch &rarr;</a>
-                        <a href="#services" class="btn btn-secondary">Explore Services</a>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- SCENE 2: Asymmetric Split (Design) -->
-        <section class="scene scene-split">
-            <div class="container split-grid">
-                <div class="split-left reveal">
-                    <span class="eyebrow">01 / DESIGN</span>
-                    <h2>Visuals that<br><span class="highlight">stop the scroll.</span></h2>
-                </div>
-                <div class="split-right reveal">
-                    <p>Minimalist editorial UI systems, bold typography, and zero clutter—crafted to turn first-time
-                        visitors into leads.</p>
-                </div>
-            </div>
-        </section>
-
-        <!-- SCENE 3: Asymmetric Split (Engineering + ACF Stat) -->
-        <section class="scene scene-split">
-            <div class="container split-grid">
-                <div class="split-left reveal">
-                    <span class="eyebrow">02 / ENGINEERING</span>
-                    <h2>Custom PHP &amp;<br>WordPress speed.</h2>
-                </div>
-                <div class="split-right reveal">
-                    <p>Clean ACF dashboards, automated SMTP workflows, and lightweight code built to load fast on every
-                        device.</p>
-                    <div class="mini-stat-row">
-                        <div class="stat">
-                            <strong>
-                                <?php echo esc_html($statOne); ?>
-                            </strong>
-                            <span>Uptime Ready</span>
-                        </div>
-                        <div class="divider"></div>
-                        <div class="stat">
-                            <strong>&lt; 1s</strong>
-                            <span>Load Speed</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-    </main>
-
-    <!-- Services Section -->
-    <section id="services" class="section">
-        <div class="container">
-            <div class="section-head">
-                <span class="eyebrow">What We Do</span>
-                <h2>Engineered for performance &amp; visual impact</h2>
-            </div>
-
-            <div class="grid-3">
-                <?php foreach ($services as $service): ?>
-                    <div class="feature-card">
-                        <span class="card-num">
-                            <?php echo esc_html($service["num"]); ?>
-                        </span>
-                        <h3>
-                            <?php echo esc_html($service["title"]); ?>
-                        </h3>
-                        <p>
-                            <?php echo esc_html($service["desc"]); ?>
-                        </p>
-                    </div>
-                <?php endforeach; ?>
+            <div class="hero-art">
+                <?php echo do_shortcode('[lw_greeter]'); ?>
             </div>
         </div>
     </section>
 
-    <!-- Interactive Story Animation Section -->
-    <section id="showcase" class="section">
-        <div class="container">
-            <div class="section-head">
-                <span class="eyebrow">How We Build</span>
-                <h2>Hover over the character to <span class="highlight">trigger the workflow.</span></h2>
-                <p class="section-sub">
-                    Watch how a single idea turns into a live, automated website—from design to launch.
-                </p>
+    <div class="ticker" aria-label="Our services"><div class="ticker-track"><span>WORDPRESS <b>•</b> CUSTOM PHP <b>•</b> WOOCOMMERCE <b>•</b> <em>7-DAY LAUNCH</em> <b>•</b> </span><span aria-hidden="true">WORDPRESS <b>•</b> CUSTOM PHP <b>•</b> WOOCOMMERCE <b>•</b> <em>7-DAY LAUNCH</em> <b>•</b> </span></div></div>
+
+    <section class="section packages-section" id="packages"><div class="container"><div class="section-heading"><span class="eyebrow">CLEAR SCOPE. FIXED PRICE.</span><h2>Fixed Packages</h2><p>Everything you need to get online, with a timeline you can plan around.</p></div>
+        <div class="packages-grid">
+            <article class="package-card"><div class="package-title"><span class="package-number">01</span><h3>Starter Site</h3></div><ul><li>Up to 5 custom pages</li><li>Mobile-ready design</li><li>Contact form &amp; SEO basics</li></ul><p class="package-fit">Best for Clinics &amp; Local Services</p><div class="package-price">₹5,000–₹7,000</div><p class="package-time">Typical delivery · 4–5 days</p><a class="package-link" href="#contact">Choose Starter <span>↗</span></a></article>
+            <article class="package-card featured-package"><span class="popular-tag">MOST POPULAR</span><div class="package-title"><span class="package-number">02</span><h3>Niche Studio</h3></div><ul><li>Custom brand-led layout</li><li>Up to 8 pages</li><li>Lead capture &amp; analytics</li></ul><p class="package-fit">Best for Architects &amp; Creators</p><div class="package-price">₹8,000–₹12,000</div><p class="package-time">Typical delivery · 5–6 days</p><a class="package-link" href="#contact">Choose Studio <span>↗</span></a></article>
+            <article class="package-card"><div class="package-title"><span class="package-number">03</span><h3>E-Commerce</h3></div><ul><li>WooCommerce store setup</li><li>Product &amp; checkout flow</li><li>Payment gateway integration</li></ul><p class="package-fit">Best for Online Stores</p><div class="package-price">₹12,000–₹18,000</div><p class="package-time">Typical delivery · 7 days</p><a class="package-link" href="#contact">Choose E-Commerce <span>↗</span></a></article>
+        </div><div class="addon"><span>✳</span><strong>Add-on:</strong> AI Lead-Capture Chatbot &amp; Automation</div>
+    </div></section>
+
+    <section class="section work-section" id="work"><div class="container"><div class="work-heading"><div class="section-heading"><span class="eyebrow">A FEW RECENT BUILDS</span><h2>Selected Work</h2></div><a class="text-link" href="#contact">Have a project in mind? <span>↗</span></a></div>
+        <div class="work-grid"><?php foreach ($projects as $index => $project): ?><article class="work-card"><a class="work-preview work-preview-<?php echo esc_attr($index + 1); ?>" href="#contact" aria-label="Discuss a project like <?php echo esc_attr($project['title']); ?>"><?php if (!empty($project['image'])): ?><img src="<?php echo esc_url($project['image']); ?>" alt="<?php echo esc_attr($project['title']); ?>" loading="lazy"><?php else: ?><div class="preview-art"><span class="preview-window"><i></i><i></i><i></i><b><?php echo esc_html($project['title']); ?></b><small><?php echo esc_html($project['label']); ?></small></span></div><?php endif; ?><span class="preview-arrow">↗</span></a><div class="work-caption"><div><span class="work-tag"><?php echo esc_html($project['label']); ?></span><h3><?php echo esc_html($project['title']); ?></h3></div><span class="work-index">0<?php echo esc_html($index + 1); ?></span></div></article><?php endforeach; ?></div>
+    </div></section>
+
+    <section class="contact-section" id="contact"><div class="container"><div class="contact-top"><div><span class="eyebrow">LET’S MAKE IT REAL</span><h2>Ready to launch?</h2><p>Tell us a little about your business. We’ll be in touch to map out the next steps.</p></div><div class="contact-star" aria-hidden="true">✦</div></div>
+        <div class="contact-content"><?php if ($formSubmitted): ?><div class="success-message"><span class="success-icon">✓</span><h3>Thanks, <?php echo esc_html($submittedName); ?>.</h3><p>Your enquiry is on its way. We’ll get back to you soon.</p></div><?php else: ?><form method="post" action="<?php echo esc_url(home_url('/#contact')); ?>" class="contact-form"><?php wp_nonce_field('launchweb_contact', 'launchweb_contact_nonce'); ?><?php if ($mailError): ?><p class="form-error" role="alert">We couldn’t send your message. Please check your details and try again.</p><?php endif; ?><label class="screen-reader-text" for="contact-name">Name</label><input id="contact-name" name="name" type="text" placeholder="Name" required><label class="screen-reader-text" for="contact-email">Email address</label><input id="contact-email" name="email" type="email" placeholder="Email Address" required><label class="screen-reader-text" for="business-type">Business type</label><input id="business-type" name="business_type" type="text" placeholder="Business Type"><label class="screen-reader-text" for="contact-message">Brief message</label><textarea id="contact-message" name="message" placeholder="Brief Message" rows="3" required></textarea><button class="btn btn-primary" type="submit" name="launchweb_contact_submit">Send Inquiry <span>↗</span></button></form><?php endif; ?></div>
+        <footer class="footer">
+            <div class="footer-main">
+                <div class="footer-brand">
+                    <a class="footer-logo" href="<?php echo esc_url(home_url('/')); ?>" aria-label="<?php echo esc_attr($brandName); ?> home"><img src="<?php echo esc_url(get_stylesheet_directory_uri() . '/assets/launchweb-logo-white.png'); ?>" alt="<?php echo esc_attr($brandName); ?>"></a>
+                    <p>Thoughtful websites, clean code, and a faster way to launch your next idea.</p>
+                </div>
+                <nav class="footer-nav" aria-label="Footer navigation">
+                    <span>EXPLORE</span><a href="#home">Home</a><a href="#packages">Packages</a><a href="#work">Selected Work</a>
+                </nav>
+                <div class="footer-contact"><span>HAVE A PROJECT?</span><a href="mailto:hello@launchwebdigital.in">hello@launchwebdigital.in <b>↗</b></a><a class="footer-contact-cta" href="#contact">Let’s talk about it <span>→</span></a></div>
             </div>
-
-            <div class="story-stage" id="storyStage">
-                <div class="story-character" id="storyChar" title="Hover to cast workflow!">
-                    <div class="char-hint">Hover me ✨</div>
-                    <svg class="char-svg" viewBox="0 0 180 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <ellipse cx="90" cy="184" rx="48" ry="8" fill="#e6e2d8" />
-                        <rect x="52" y="102" width="76" height="70" rx="28" fill="#111827" />
-                        <rect x="78" y="122" width="24" height="24" rx="6" fill="#F5C518" />
-                        <circle cx="90" cy="68" r="34" fill="#FDE68A" stroke="#111827" stroke-width="4" />
-                        <circle cx="78" cy="64" r="4.5" fill="#111827" />
-                        <circle cx="102" cy="64" r="4.5" fill="#111827" />
-                        <path d="M80 78 Q90 86 100 78" stroke="#111827" stroke-width="3.5" stroke-linecap="round"
-                            fill="none" />
-                        <g class="char-arm">
-                            <path d="M122 126 L154 106" stroke="#111827" stroke-width="14" stroke-linecap="round" />
-                            <line x1="150" y1="108" x2="174" y2="88" stroke="#111827" stroke-width="5"
-                                stroke-linecap="round" />
-                            <circle cx="174" cy="88" r="6" fill="#F5C518" stroke="#111827" stroke-width="2.5" />
-                        </g>
-                    </svg>
-                </div>
-
-                <div class="story-beam">
-                    <span class="spark">⚡</span>
-                    <span class="beam-line"></span>
-                </div>
-
-                <div class="story-targets">
-                    <a href="#services" class="story-node node-1">
-                        <span class="node-num">01</span>
-                        <div>
-                            <strong>Design</strong>
-                            <small>UI &amp; Brand Systems</small>
-                        </div>
-                    </a>
-                    <a href="#work" class="story-node node-2">
-                        <span class="node-num">02</span>
-                        <div>
-                            <strong>Development</strong>
-                            <small>Custom PHP &amp; WP</small>
-                        </div>
-                    </a>
-                    <a href="#about" class="story-node node-3">
-                        <span class="node-num">03</span>
-                        <div>
-                            <strong>Automation</strong>
-                            <small>Forms &amp; SMTP Flow</small>
-                        </div>
-                    </a>
-                    <a href="#contact" class="story-node node-4">
-                        <span class="node-num">04</span>
-                        <div>
-                            <strong>Launch</strong>
-                            <small>Fast Live Deploy</small>
-                        </div>
-                    </a>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Selected Work Section -->
-    <section id="work" class="section">
-        <div class="container">
-            <div class="section-head">
-                <span class="eyebrow">Selected Work</span>
-                <h2>Projects crafted for growth</h2>
-            </div>
-
-            <div class="grid-3">
-                <?php foreach ($projects as $project): ?>
-                    <article class="work-card">
-                        <div class="work-preview">
-                            <?php if (!empty($project["image"])): ?>
-                                <img src="<?php echo esc_url($project["image"]); ?>" alt="
-                        <?php echo esc_attr($project["title"]); ?>">
-                            <?php else: ?>
-                                <?php echo esc_html($project["label"]); ?>
-                            <?php endif; ?>
-                        </div>
-
-                        <div class="work-body">
-                            <span class="work-tag">
-                                <?php echo esc_html($project["label"]); ?>
-                            </span>
-                            <h3>
-                                <?php echo esc_html($project["title"]); ?>
-                            </h3>
-                            <p>
-                                <?php echo esc_html($project["desc"]); ?>
-                            </p>
-                        </div>
-                    </article>
-                <?php endforeach; ?>
-            </div>
-        </div>
-    </section>
-
-    <!-- About Split Section -->
-    <section id="about" class="section">
-        <div class="container">
-            <div class="about-box">
-                <div class="about-text">
-                    <span class="eyebrow">Dynamic PHP Power</span>
-                    <h2>Built clean from the ground up</h2>
-                    <p>
-                        Unlike static pages, this theme runs natively on WordPress &amp; PHP—allowing server-side
-                        rendering, reusable components, dynamic data loops, and secure form handling.
-                    </p>
-                </div>
-                <div class="about-meta">
-                    <div class="meta-item">
-                        <span class="meta-label">Current Server Time</span>
-                        <span class="meta-value">
-                            <?php echo esc_html($serverTime); ?>
-                        </span>
-                    </div>
-                    <div class="meta-item">
-                        <span class="meta-label">PHP Version</span>
-                        <span class="meta-value">
-                            <?php echo esc_html(phpversion()); ?>
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Interactive FAQ Section -->
-    <section id="faq" class="section">
-        <div class="container">
-            <div class="section-head">
-                <span class="eyebrow">FAQs</span>
-                <h2>Common questions</h2>
-            </div>
-
-            <div class="faq-list">
-                <div class="faq-item">
-                    <button class="faq-question" type="button">
-                        <span>How long does a custom website take?</span>
-                        <span class="faq-icon">+</span>
-                    </button>
-                    <div class="faq-answer">
-                        <p>Typically 1 to 3 weeks depending on the number of pages, custom features, and content
-                            readiness.</p>
-                    </div>
-                </div>
-
-                <div class="faq-item">
-                    <button class="faq-question" type="button">
-                        <span>Can I edit the text and images myself later?</span>
-                        <span class="faq-icon">+</span>
-                    </button>
-                    <div class="faq-answer">
-                        <p>Yes! With ACF integrated, you can easily update headlines, stats, and projects straight from
-                            the WordPress dashboard without touching code.</p>
-                    </div>
-                </div>
-
-                <div class="faq-item">
-                    <button class="faq-question" type="button">
-                        <span>Will my website work on mobile phones?</span>
-                        <span class="faq-icon">+</span>
-                    </button>
-                    <div class="faq-answer">
-                        <p>Every layout is designed mobile-first so it looks crisp and loads fast on phones, tablets,
-                            and desktops.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Contact Section -->
-    <section id="contact" class="section">
-        <div class="container">
-            <div class="contact-wrapper">
-                <div class="contact-info">
-                    <span class="eyebrow">Contact Us</span>
-                    <h2>Let’s build something great together.</h2>
-                    <p>Fill out the form and we will confirm your enquiry right away.</p>
-                    <ul class="perks">
-                        <li>&#10003; Fast 24-hour response</li>
-                        <li>&#10003; Clean, scalable code</li>
-                        <li>&#10003; Mobile-first responsive design</li>
-                    </ul>
-                </div>
-
-                <?php if ($formSubmitted): ?>
-                    <div class="feature-card" style="padding: 2rem;">
-                        <span class="badge" style="margin-bottom: 1rem;">
-                            <span class="pulse"></span> Message Received
-                        </span>
-                        <h3 style="margin-bottom: 0.5rem;">Thank you,
-                            <?php echo esc_html($submittedName); ?>!
-                        </h3>
-                        <p style="margin-bottom: 1.25rem;">Your message has been sent successfully. We'll get back to you
-                            soon.</p>
-                        <a href="<?php echo esc_url(home_url('/?reset=1#contact')); ?>" class="btn btn-secondary">Send
-                            Another</a>
-                    </div>
-                <?php else: ?>
-                    <form action="<?php echo esc_url(home_url('/#contact')); ?>" method="POST" class="contact-form">
-                        <?php if ($mailError): ?>
-                            <div
-                                style="background: #fee2e2; border: 1px solid #ef4444; color: #991b1b; padding: 0.85rem 1rem; border-radius: 10px; font-size: 0.9rem; font-weight: 600;">
-                                Could not send message right now. Please check your details or SMTP settings and try again.
-                            </div>
-                        <?php endif; ?>
-
-                        <div class="form-group">
-                            <label for="name">Your Name</label>
-                            <input type="text" id="name" name="name" placeholder="e.g. Aarav Sharma" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="email">Email Address</label>
-                            <input type="email" id="email" name="email" placeholder="you@example.com" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="message">Project Details</label>
-                            <textarea id="message" name="message" rows="4" placeholder="Tell us about your website idea..."
-                                required></textarea>
-                        </div>
-
-                        <button type="submit" name="launchweb_contact_submit" class="btn btn-primary full-width">
-                            Send Message &rarr;
-                        </button>
-                    </form>
-                <?php endif; ?>
-            </div>
-        </div>
-    </section>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container footer-inner">
-            <p>&copy;
-                <?php echo esc_html($currentYear . " " . $brandName); ?>. Powered by WordPress.
-            </p>
-            <a href="#home">Back to top &uarr;</a>
-        </div>
-    </footer>
-
-    <script>
-        document.querySelectorAll('.faq-question').forEach(btn => {
-            btn.addEventListener('click', () => {
-                btn.parentElement.classList.toggle('active');
-            });
-        });
-
-        const storyStage = document.getElementById('storyStage');
-        const storyChar = document.getElementById('storyChar');
-        if (storyStage && storyChar) {
-            storyChar.addEventListener('mouseenter', () => {
-                storyStage.classList.remove('playing');
-                void storyStage.offsetWidth;
-                storyStage.classList.add('playing');
-            });
-        }
-    </script>
-
-    <?php wp_footer(); ?>
+            <div class="footer-bottom"><small>© <?php echo esc_html($currentYear); ?> <?php echo esc_html($brandName); ?>. All rights reserved.</small><span>MADE TO MOVE YOUR BUSINESS FORWARD <b>✦</b></span><a href="#home">BACK TO TOP ↑</a></div>
+        </footer>
+    </div></section>
+</main>
+<?php wp_footer(); ?>
 </body>
-
 </html>
